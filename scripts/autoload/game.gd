@@ -231,8 +231,10 @@ func set_pause_open(is_open: bool) -> void:
 
 
 func _update_mouse() -> void:
-	if Settings.touch_enabled():
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE  # Con controles táctiles no se captura el mouse.
+	# En el menú principal (todavía no hay personaje) o con controles táctiles, el cursor
+	# siempre se ve: solo se captura mientras se juega.
+	if local_player == null or not is_instance_valid(local_player) or Settings.touch_enabled():
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		return
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if (ui_open or inventory_open or dialog_open or map_open or character_open) else Input.MOUSE_MODE_CAPTURED
 
