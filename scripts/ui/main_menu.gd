@@ -18,6 +18,7 @@ var _multi_box: VBoxContainer
 var _worlds_box: VBoxContainer
 var _worlds_list: VBoxContainer
 var _world_name_edit: LineEdit
+var _valdoria_check: CheckBox  ## PRUEBA (temporal): empezar en Valdoria.
 var _worlds_title: Label
 var _worlds_solo := true
 var _name_edit: LineEdit
@@ -200,6 +201,13 @@ func _build_worlds_box(column: VBoxContainer) -> void:
 	_world_name_edit = _field("", "Nombre del mundo")
 	_world_name_edit.max_length = 24
 	_worlds_box.add_child(_world_name_edit)
+	# PRUEBA (temporal): aparecer directo en Valdoria para recorrer el continente.
+	_valdoria_check = CheckBox.new()
+	_valdoria_check.text = "Empezar en Valdoria (prueba: sin la isla)"
+	_valdoria_check.add_theme_font_size_override("font_size", 17)
+	_valdoria_check.add_theme_color_override("font_color", Color(1.0, 0.82, 0.5))
+	_valdoria_check.add_theme_color_override("font_hover_color", WARM)
+	_worlds_box.add_child(_valdoria_check)
 	_worlds_box.add_child(_menu_button("Crear mundo nuevo", _on_new_world))
 	_worlds_box.add_child(_spacer(6))
 	_worlds_box.add_child(_menu_button("‹  Volver", _back_from_worlds))
@@ -281,6 +289,7 @@ func _on_new_world() -> void:
 	if world_name == "":
 		world_name = "Isla de %s" % player_name
 	var solo := _worlds_solo
+	Game.start_in_valdoria = _valdoria_check.button_pressed
 	_fade_then(func(): start_pressed.emit(player_name, solo, "", world_name))
 
 

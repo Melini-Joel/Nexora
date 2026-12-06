@@ -54,7 +54,11 @@ func _start_hosting(player_name: String, solo: bool, slot: String, world_name: S
 	if save:
 		var meta: Dictionary = data.get("meta", {})
 		SaveManager.begin(slot, meta.get("name", world_name), meta.get("play_time", 0.0))
-	_enter_world(Network.world_seed, {}, data.is_empty())
+	var valdoria := data.is_empty() and Game.start_in_valdoria
+	Game.start_in_valdoria = false
+	_enter_world(Network.world_seed, {}, data.is_empty() and not valdoria)
+	if valdoria:
+		world.start_in_valdoria()  # PRUEBA (temporal)
 	if not data.is_empty():
 		world.load_save(data)
 		QuestManager.load_state(data.get("quests", {}))
@@ -132,5 +136,8 @@ func _handle_command_line() -> void:
 			_start_hosting(player_name if player_name else "Host", false, arg.trim_prefix("--load="), "")
 		elif arg.begins_with("--world="):  # Mundo nuevo que se guarda: --world=<nombre>
 			_start_hosting(player_name if player_name else "Host", false, "", arg.trim_prefix("--world="))
+		elif arg == "--valdoria":  # PRUEBA (temporal): mundo nuevo directo en Valdoria.
+			Game.start_in_valdoria = true
+			_start_hosting(player_name if player_name else "Solo", true, "", "", false)
 		elif arg.begins_with("--join="):
 			_on_join_pressed(player_name if player_name else "Invitado", arg.trim_prefix("--join="))

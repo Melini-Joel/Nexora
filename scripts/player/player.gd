@@ -82,6 +82,10 @@ func _ready() -> void:
 		_name_label.visible = false
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		Game.local_player = self
+		if not multiplayer.is_server():
+			# El servidor decide dónde aparece cada uno (campamento, puerto o donde dejó la partida
+			# guardada), pero como el personaje es nuestro, esa posición no llega sola: la pedimos.
+			_world.request_spawn_position.rpc_id(1)
 		Game.player_hit.connect(func(_amount: float): _shake = 0.35)
 		Game.local_player_spawned.emit(self)
 

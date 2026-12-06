@@ -46,6 +46,8 @@ var ship_sailed := false
 var _ship_site: Interactable
 var _ship_y := 0.0
 var _pending_arrival := ""
+## Región donde aparecen los jugadores nuevos ("island" o "mainland").
+var home_region := "island"
 ## nombre (String) -> ResourceNode / LootChest
 var resource_nodes: Dictionary = {}
 var chests: Dictionary = {}
@@ -586,6 +588,26 @@ func get_spawn_point(peer_id: int, region_id: String = "island") -> Vector3:
 	return Vector3(p.x, terrain.get_height(p.x, p.y) + 0.3, p.y)
 
 
+## Un jugador que se acaba de conectar pregunta dónde aparecer (ver player.gd).
+@rpc("any_peer", "reliable")
+func request_spawn_position() -> void:
+	if not multiplayer.is_server():
+		return
+	var peer_id := multiplayer.get_remote_sender_id()
+	var player := players_root.get_node_or_null(str(peer_id))
+	if player:
+		_set_spawn_position.rpc_id(peer_id, (player as Node3D).position)
+
+
+@rpc("authority", "reliable")
+func _set_spawn_position(pos: Vector3) -> void:
+	var player := Game.local_player as Node3D
+	if player:
+		player.global_position = pos
+		player.set("velocity", Vector3.ZERO)
+		player.set("sync_pos", pos)
+
+
 ## Región de un punto; en mar abierto, la más cercana.
 func region_near(pos: Vector3) -> String:
 	var region_id := terrain.region_at(pos.x, pos.z)
@@ -609,7 +631,7 @@ func _on_player_joined(peer_id: int) -> void:
 	var player := PLAYER_SCENE.instantiate()
 	player.name = str(peer_id)
 	player.player_name = player_name
-	player.position = saved.get("position", get_spawn_point(peer_id))
+	player.position = saved.get("position", get_spawn_point(peer_id, home_region))
 	player.sync_pos = player.position
 	players_root.add_child(player, true)
 
@@ -698,6 +720,7 @@ func build_save() -> Dictionary:
 		"players": players, "pieces": pieces, "drops": drops, "pets": pets,
 		"depleted": _respawn_timers.duplicate(), "chests": _chest_timers.duplicate(),
 		"ship": {"stage": ship_stage, "delivered": ship_delivered.duplicate(), "sailed": ship_sailed},
+		"home_region": home_region,
 	}
 
 
@@ -707,6 +730,7 @@ func load_save(data: Dictionary) -> void:
 	known_blueprints = data.get("blueprints", []).duplicate()
 	var ship: Dictionary = data.get("ship", {})
 	_apply_ship(int(ship.get("stage", 0)), ship.get("delivered", {}), bool(ship.get("sailed", false)))
+	home_region = data.get("home_region", "island")
 	_saved_players = data.get("players", {}).duplicate(true)
 	_respawn_timers = data.get("depleted", {}).duplicate()
 	for node_name in _respawn_timers:
@@ -1879,6 +1903,16 @@ func _intro_cinematic() -> Array:
 			"text": "Sobrevivan. Descubran qué es esta isla. Y nunca salgan solos de noche.",
 		},
 	]
+
+
+## PRUEBA (temporal): mundo nuevo que arranca en Valdoria. El Albatros ya está reparado
+## (se puede volver a la isla desde el muelle) y la historia de la isla queda hecha, así
+## empiezan las misiones del continente.
+func start_in_valdoria() -> void:
+	home_region = "mainland"
+	_apply_ship(ShipDB.stage_count(), {}, true)
+	for id in ["intro", "m_albatros", "m_hull", "m_mast", "m_sails", "m_helm", "m_voyage"]:
+		QuestManager.status[id] = "done"
 
 
 # --- El Albatros: reparación y viajes ---------------------------------------------------

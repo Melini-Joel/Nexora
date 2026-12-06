@@ -50,6 +50,8 @@ var last_death_position := Vector3.INF
 var local_player: Node = null
 ## Mensaje para mostrar en el menú después de volver (p. ej. "se cayó la conexión").
 var pending_menu_message := ""
+## PRUEBA (temporal): el próximo mundo nuevo arranca directo en Valdoria, sin la isla.
+var start_in_valdoria := false
 
 
 func _ready() -> void:
